@@ -175,3 +175,17 @@ VAGUE / EMPTY INPUT RULE
 | T8 | Three personas: Admin, End User, Auditor |
 | T9 | SUFFICIENCY: NONE |
 | T10 | FR: SSO login · Dependency: auth service / Team Alpha · ETA UNKNOWN → RISK |
+
+## Observed in testing
+
+**Baseline (T1–T12).** v1 never invented a requirement but under-extracted: acceptance criteria filed as FRs (T4), stated-but-vague needs dropped (T8, T10), competing preferences not called tensions (T6). Rules 11–13 in v2 fixed all four, and the refusal cases (T2, T5, T9) were unchanged. Details: [before_after.md](../test-results/before_after.md).
+
+**Realistic inputs (S1–S4, v2).**
+
+- Every number, date and name came through exactly ("under 2 seconds", "every 15 minutes", "8+ seconds", "Q3 2026"), each with a source quote.
+- Open decisions stayed open: the data source (S1), the page-load target the brief only suggested (S3), the deadline and rendering approach the stakeholders disagree on (S4).
+- **Rule 13 is over-applied.** It flagged a tension between team leads and executives who simply need different things (S3, C-1), and a weak one between query-layer work and search (S4, C-3). Real tensions (March release vs backend estimate, single-page app vs server rendering) were found correctly.
+- **Roles and metadata are thin.** Raj's backend ownership and Lisa's design role (S1) and the brief's author (S3) were not recorded as stakeholders.
+- **Langfuse:** mean 1,897 tokens in / 1,731 out, $0.0101 and 32.5 s per call. In S3 the first call returned HTTP 400 (reasoning-effort setting) and was retried automatically.
+
+**Planned v3 changes:** flag a tension only when stakeholders want incompatible things; record each named participant's role; capture document metadata (author, owners, date) when the input states it.

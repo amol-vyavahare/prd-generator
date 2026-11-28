@@ -12,6 +12,10 @@ NeuronForge PMs/TPMs spend hours turning meeting transcripts and notes into PRDs
 
 **Hallucination control is built into the flow.** The Extractor emits a `SUFFICIENCY` verdict (SUFFICIENT / INSUFFICIENT / NONE). The PRD Generator and Story Breakdown agents check it first and return "NOT GENERATED" plus the missing-information list instead of filling the template. This is how T2, T5 and T9 are handled without extra LangFlow components.
 
+![T9: PRD and stories blocked for empty notes](../screenshots/T9/Screenshot%202026-11-15%20225155.png)
+
+*T9 ("Meeting happened. Notes: none."): the Gap Analyzer's top-3 questions, then "PRD NOT GENERATED" and "STORIES NOT GENERATED". The run finished in 20.7 s.*
+
 ## 3. Tool selection
 
 | Category | Choice | Why |
@@ -59,52 +63,59 @@ All 12 baseline inputs were run manually in the LangFlow Playground, each in a n
 
 **Round 1: 7 / 12 pass, 1 partial, 3 fail, 1 invalid run, and 0 invented requirements across 11 valid runs.** **Round 2 (prompts v2): all 5 failing or invalid tests now pass, and the refusal cases T2, T5 and T9 are unchanged, giving 12 / 12 with still 0 invented requirements.** "—" means not re-run; the round-1 pass stands.
 
+**Realistic inputs.** The final flow was also run on the provided sample files: two meeting transcripts, the product brief and the stakeholder notes ([`examples/`](../examples/README.md)). **4 / 4 passed, with 32 of 34 checks met and 13 of 13 input-specific hallucination traps avoided.** For example, the brief's *suggested* "under 3 seconds" stayed an open question. The runs exposed a new, milder weakness: the v2 rules are sometimes over-applied (a false persona "tension", vague asks written as stories).
+
 **Testing observations.**
 - **What worked:** the grounding rules held everywhere. No run added a requirement, number, persona or date that wasn't in the input. The sufficiency gate blocked PRD and story generation for every vague or empty input (T2, T5, T9), and the Gap Analyzer turned each of those into a specific question list instead of a dead end. Contradictions (T3) went to Open Questions without a side being picked, and the PRD always kept all 10 template sections.
 - **Where it failed:** in the opposite direction from the risk the design targeted. The Extractor *under-extracted*. It filed feature conditions as separate requirements instead of acceptance criteria (T4). It dropped stated-but-vague needs, "End users need a simplified view" (T8) and "SSO login" (T10). And it recorded differing stakeholder preferences without calling them tensions (T6). Each mistake started in the Extractor and was copied by every later agent. The Gap Analyzer even noticed the T8 omission ("end-user requirement omitted from the extraction's functional requirements"), which suggests a cross-check between the two agents would catch this class of error automatically.
 - **Evaluation loop (before → after):** v1 told the Extractor what *not* to invent, but not what it must *always keep*. v2 adds three "must keep" rules: conditions on a feature are verbatim acceptance criteria; never drop a stated need, flag it as ambiguous instead; and stakeholder preferences that compete are recorded as tensions. It also adds a sharper SUFFICIENT definition, plus a Story Breakdown v2 (singular personas), applied afterwards and verified on T8. Before/after for T4 is in [`before_after.md`](../test-results/before_after.md). Re-run result: T4 FAIL → PASS (both criteria verbatim and on the stories), T6 FAIL → PASS (3 stakeholder tensions flagged for decision), T8 FAIL → PASS (End User need is now FR-2, with 3 separate persona stories), T10 PARTIAL → PASS (SSO login extracted; dependency and risk kept); regressions T2, T5 and T9 still refused. One prompt iteration on one agent fixed four failures.
 - **Test-harness lesson (T7):** the first T7 run never received its input (the Gap Analyzer reported "the source is empty"). The guardrails refused correctly, but the result was meaningless. On re-run with the input delivered, every number came through exactly (10,000 / < 200ms / p95 / v52). Checking that the input arrived is now step one of reading a result.
+- **Caught by tracing:** in the S3 run, the Extractor's first model call failed (HTTP 400: the LangFlow Agent component sends a reasoning-effort setting together with tool support, which gpt-6.1-terra rejects on this API). The run retried automatically and finished, losing about 2 seconds. The fix is to set reasoning effort to "none", or to use plain model components, since no agent uses tools.
 - **Follow-up fix:** round 2 left plural personas ("As a Admins") in the stories, because the Story Breakdown v2 instructions had been written but not applied in the flow. Once applied, the T8 re-run produced "As an Admin / As an End User / As an Auditor". Every round-2 result above came from the Extractor change alone.
-- **Other notes:** the Gap Analyzer is verbose, raising 14–18 gaps even for detailed inputs, many of them generic (budget, security, scale). This is noise rather than hallucination; capping it at the top 8 gaps by impact would make the output easier for a PM to act on.
+- **Other notes:** the Gap Analyzer is verbose, raising 14–18 gaps even for detailed inputs, many of them generic (budget, security, scale). This is noise rather than hallucination; capping it at the top 8 gaps by impact would make the output easier for a PM to act on. On the realistic inputs it grew to 15–21 gaps (S1–S3) and 28 (S4).
+- **Realistic-input findings (S1–S4):** the v2 "must keep" rules generalised (acceptance criteria inside conversational speech were copied word for word in S2), but they are now sometimes over-applied. The tension rule flagged team leads vs executives as a conflict when they simply need different things (S3, C-1), and that false tension blocked two stories downstream. "Give me a number I can show the board" became a Must-Have story (S4, US-003) as well as an ambiguous item. Technical work (query-layer optimization, a timestamp index, a separate analytics service, PostgreSQL integration) was written as user stories. Two small misses were metadata: the brief's author (S3) and two participants' roles (S1). None of these is a hallucination; each is quoted from the source. The next iteration narrows the tension rule to incompatible asks, routes vague asks to Open Questions, and adds "Technical enabler" stories.
 
 ## 6. Cost analysis
 
 Pricing: gpt-6.1-terra at **$1.00 per 1M input tokens and $5.00 per 1M output tokens** ([OpenAI pricing, via pricepertoken.com](https://pricepertoken.com/pricing-page/model/openai-gpt-6.1-terra)).
 
-**Measured (Langfuse).** For the T1 run, which produced a full PRD and stories, Langfuse recorded cost for each agent:
+**Measured in Langfuse.** Costs below are Langfuse's per-call costs, summed per run. The full trace export for the four realistic runs is in [`langfuse/`](../langfuse/README.md).
 
-| Agent (Langfuse observation) | Cost |
+![Langfuse: S4 trace](../screenshots/langfuse/Screenshot%202026-11-20%20154712.png)
+
+*Langfuse trace for S4 (stakeholder notes): 1 min 59 s, $0.068, 32K tokens. Each LangFlow component is its own span with latency and cost.*
+
+| Run | Input | Tokens in / out | Cost / run | End-to-end time |
+|---|---|---|---|---|
+| T1 | One-line baseline input, full PRD + stories | 7.2K / 2.1K | $0.020 | — |
+| T5, T6, T10 | Baseline input stopped by the sufficiency gate | 5.1K–5.5K / 0.6K–0.8K | $0.008–0.009 | 25–35 s |
+| S1, S2 | Real meeting transcripts | 11.0K / 3.4K–3.6K | $0.029–0.031 | 42–45 s |
+| S3, S4 | Product brief; four stakeholder interviews | 16.4K–23.2K / 6.4K–8.4K | $0.052–0.068 | ≈ 120 s |
+
+Findings: **runs stopped by the gate cost 55–70% less**, because the PRD and Story agents return one line. On realistic input, cost grows with input length, and **26% of output tokens are hidden reasoning tokens**, paid for but never shown. Story Breakdown is the most expensive agent (31% of cost), because it reads both the PRD and the extraction.
+
+| Agent (mean of S1–S4) | Tokens in / out | Cost / call | Latency | Share of cost |
+|---|---|---|---|---|
+| Requirement Extractor | 1,897 / 1,731 | $0.0101 | 32.5 s | 22% |
+| PRD Generator | 4,300 / 1,003 | $0.0097 | 16.4 s | 22% |
+| Story Breakdown | 5,484 / 1,427 | $0.0140 | 25.2 s | 31% |
+| Gap Analyzer | 3,702 / 1,305 | $0.0111 | 29.6 s | 25% |
+
+| Cost item | Value |
 |---|---|
-| Requirement Extractor | $0.0044 |
-| PRD Generator / Gap Analyzer (run in parallel) | $0.0051 + $0.0059 |
-| Story Breakdown | $0.0043 |
-| **Full pipeline run, T1 (7,220 input / 2,145 output tokens)** | **$0.0197** |
-
-Other runs, from the Langfuse token totals (cost computed at list price):
-
-| Run type | Example | Tokens (in / out) | Cost / run |
-|---|---|---|---|
-| Full PRD + stories | T1, T8 | 6.8K–7.2K / 2.1K–2.3K | $0.018–0.020 |
-| Blocked by sufficiency gate | T5, T6, T10 | 5.1K–5.5K / 0.6K–0.8K | $0.008–0.009 |
-| Empty input | T9 | 4.4K / 0.25K | $0.006 |
-
-Finding: **blocked runs cost about 55–70% less than full runs.** The gate stops hallucination and also saves most of the expensive output tokens. Input tokens (mostly agent instructions plus the template) dominate token count; output tokens dominate cost.
-
-| Cost item | Estimate |
-|---|---|
-| Cost per run, short input (measured) | ≈ $0.02 |
-| Cost per run, real ~3,000-token transcript (est.: transcript adds ~6K input tokens across Extractor + Gap Analyzer, plus a longer extraction) | ≈ $0.035 |
+| Cost per run on realistic input (mean of S1–S4, measured) | **≈ $0.045** |
 | Runs per PM per day | 4 (≈2 meetings, each run once plus once after clarifications) |
-| Cost per PM per day | 4 × $0.035 ≈ **$0.14** |
-| Cost per PM per month (22 working days) | ≈ **$3.10** |
-| 50 PMs / month | ≈ $155 |
+| Cost per PM per day | 4 × $0.045 ≈ **$0.18** |
+| Cost per PM per month (22 working days) | ≈ **$4** |
+| 50 PMs / month | ≈ $200 |
 | Langfuse | Free tier is enough for evaluation and a pilot |
-| Value comparison | One PRD done by hand takes hours of PM time. A PM's monthly LLM cost (≈ $3) is far below the value of a single hour of PM time saved. |
+| Value comparison | A PM's monthly LLM cost (≈ $4) is far below the value of a single hour of PM time saved. |
 
 **Optimizations, if volume grows:**
-1. Move the Gap Analyzer to a cheaper model such as GPT-6 Luna (listed at $0.10 / $0.50 per 1M), roughly a 25% saving per run based on the T1 split (Gap Analyzer ≈ 26–30% of run cost, cut by 90%), after checking it still passes the baseline. Keep the Extractor on the stronger model: round 1 showed every failure starts there.
-2. Keep agent instructions as a stable prompt prefix so cached-input pricing ($0.05 per 1M) applies; instructions are most of the ~5K input tokens per run.
-3. Cap the Gap Analyzer at the top 8 gaps: less output, less PM reading.
+1. Move the Gap Analyzer to a cheaper model such as GPT-6 Luna (listed at $0.10 / $0.50 per 1M), roughly a 22% saving per run (the Gap Analyzer is 25% of measured cost, cut by 90%), after checking it still passes the baseline. Keep the Extractor on the stronger model: round 1 showed every failure starts there.
+2. Keep agent instructions as a stable prompt prefix so cached-input pricing applies. In the traces only 9% of input tokens were read from cache; 91% were billed as new cache writes.
+3. Set reasoning effort to "none" (the agents use no tools and no multi-step reasoning), which removes most of the 26% hidden reasoning output. This also fixes the one model error the traces caught (see section 5).
+4. Cap the Gap Analyzer at the top 8 gaps: less output, less PM reading.
 
 ## 7. Evaluation strategy (production metrics)
 

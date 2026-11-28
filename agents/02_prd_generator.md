@@ -89,3 +89,13 @@ Check the SUFFICIENCY gate first. If SUFFICIENT, produce the PRD with all 10 tem
 | T2, T5, T9 | "PRD NOT GENERATED" + missing info, no template sections |
 | T3, T6 | PRD produced; contradiction / tensions appear in Open Questions, no side taken |
 | T11 (from T1) | All 10 sections; FRs = filters (date range, category, status); NFR = < 2 seconds; Author = Sarah; Launch = Q3; nothing else added |
+
+## Observed in testing
+
+- **Format compliance held everywhere:** all 10 template sections in every generated PRD (baseline and S1–S4); empty sections read "Not specified in source" and were never padded.
+- **The sufficiency gate worked in every case:** "PRD NOT GENERATED" plus the missing-information list for T2, T5 and T9. Gated runs cost 55–70% less, because this agent and Story Breakdown return one line.
+- **Open decisions land in Open Questions,** never in the requirements: the data source (S1), the suggested load-time target (S3), the stakeholder tensions (S4). Inferred priorities stay labeled "Suggested".
+- **Gap:** the product brief's named author (S3) did not reach Product Overview, which read "Not specified in source". The Extractor did not record it, so the fix belongs there.
+- **Langfuse:** mean 4,300 tokens in / 1,003 out, $0.0097 and 16.4 s per call; it starts within 50 ms of the Gap Analyzer, so the two run in parallel.
+
+**Planned change:** none to this agent's rules. It will carry author and owners once the Extractor records them.

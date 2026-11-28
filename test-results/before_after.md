@@ -173,7 +173,7 @@ Screenshots of this run: [`screenshots/T4 AFTER FIX/`](../screenshots/T4%20AFTER
 
 ## Follow-up fix: Story Breakdown v2 (15 Nov 2026)
 
-Round 2 left one cosmetic issue: stories said "As a Admins", "As a Users". The cause was that Story Breakdown v2 had been written in `prompts/03` but not applied in LangFlow. After applying it and re-exporting the flow (`workflow/PRD Generator-v3-final.json`), T8 was re-run:
+Round 2 left one cosmetic issue: stories said "As a Admins", "As a Users". The cause was that Story Breakdown v2 had been written in `agents/03_story_breakdown.md` but not applied in LangFlow. After applying it and re-exporting the flow (`workflow/PRD Generator-v3-final.json`), T8 was re-run:
 
 | | Before (Story Breakdown v1) | After (Story Breakdown v2) |
 |---|---|---|

@@ -137,3 +137,17 @@ Break the PRD below into Epics, Features and User Stories following your instruc
 | T8 | At least 3 separate stories: As an Admin… bulk user management; As an End User… simplified view; As an Auditor… read-only access with full history |
 | T10 | SSO story sized L/XL and listed as underspecified (Team Alpha auth service, ETA unknown) |
 | T12 (from T11) | Epics + "As a…" stories with priorities, all traced to T1's FRs |
+
+## Observed in testing
+
+**Baseline.** With v1, contradictions were merged into one story (T3) and personas were written in the plural ("As a Users"). v2 fixed the persona grammar, verified on the T8 re-run: "As an Admin / As an End User / As an Auditor". Verbatim AC reached the stories once the Extractor recorded them (T4).
+
+**Realistic inputs (S1–S4, v2).**
+
+- Stories trace to FR/NFR IDs, and acceptance criteria are never invented; stories without stated criteria are listed under Underspecified Stories.
+- **Vague asks become Must-Have stories.** "Give me a number I can show the board" is correctly an ambiguous item (A-7), but also became US-003, Must Have (suggested), size XL (S4).
+- **Technical work written as user stories.** Query-layer optimization, the timestamp index and the separate analytics service became "As a User…" stories (S4, US-010 to US-013); PostgreSQL integration became a business-analyst story (S3).
+- In S3, the false tension raised by the Extractor (C-1) blocked stories for FR-004 and FR-005, so an upstream over-application removed downstream work.
+- **Langfuse:** the most expensive agent, with mean 5,484 tokens in / 1,427 out, $0.0140 and 25.2 s per call (31% of run cost), because it reads both the PRD and the extraction.
+
+**Planned v3 changes:** vague asks go to Open Questions rather than stories; technical constraints become "Technical enabler" stories with no persona; priority "Must Have" only when the source states it.

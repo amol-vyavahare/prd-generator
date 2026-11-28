@@ -61,3 +61,47 @@ Before/after evidence for the main fix (T4): [before_after.md](before_after.md).
 T1, T3, T11 and T12 keep their round-1 results (not re-run under v2). Follow-up (15 Nov): Story Breakdown v2 applied in the flow and T8 re-run, with personas now written "As an Admin / End User / Auditor" ([T8.md](T8.md)). No open issues remain.
 
 Screenshots of the T1, T9 and T4 (after fix) runs are in [`../screenshots/`](../screenshots/).
+
+## Beyond the baseline
+
+The baseline inputs are one or two lines long. The final flow was also run on the realistic sample files from the problem statement (two meeting transcripts, the product brief and the stakeholder notes): **4 / 4 pass, 32 of 34 checks met, 13 of 13 hallucination traps avoided** ([`examples/`](../examples/README.md)). Those runs are fully traced in Langfuse ([`langfuse/`](../langfuse/README.md)).
+
+| | Baseline (one-line input) | Realistic input (S1–S4) |
+|---|---|---|
+| Tokens in / out per run | 4.4K–7.2K / 0.25K–2.3K | 11.0K–23.2K / 3.4K–8.4K |
+| Cost per run | $0.006–0.020 | $0.029–0.068 |
+| End-to-end time | 20–54 s | 42–120 s |
+| Invented requirements | 0 | 0 |
+| New issues found | Under-extraction (fixed in v2) | v2 rules over-applied: false tensions, vague asks as stories, technical work as user stories, 17–28 gaps |
+
+The realistic runs show the v2 fix holding on long, messy input, and they define the next iteration ([examples/README.md](../examples/README.md#what-the-realistic-inputs-showed)).
+
+## Screenshots
+
+Playground output for three runs, one screenshot per agent output.
+
+**T1: detailed input, full pipeline** (round 1)
+
+| | |
+|---|---|
+| Requirement Extractor: requirements with source quotes | ![T1 extraction](../screenshots/T1/Screenshot%202026-11-15%20224750.png) |
+| Gap Analyzer: READINESS "Needs clarification"; every gap names who to ask (Sarah) | ![T1 gaps](../screenshots/T1/Screenshot%202026-11-15%20224823.png) |
+| PRD Generator: 10 template sections; missing fields read "Not specified in source" | ![T1 PRD](../screenshots/T1/Screenshot%202026-11-15%20224840.png) |
+| Story Breakdown: US-001 traced to FR-001 and NFR-001, with the 2-second target kept; finished in 47.6 s | ![T1 stories](../screenshots/T1/Screenshot%202026-11-15%20224855.png) |
+
+**T9: empty notes, sufficiency gate**
+
+| | |
+|---|---|
+| Extraction: SUFFICIENCY NONE | ![T9 extraction](../screenshots/T9/Screenshot%202026-11-15%20225117.png) |
+| Gap Analyzer: READINESS "Not enough information"; fundamental questions (problem, users, outcome, owner) | ![T9 gaps](../screenshots/T9/Screenshot%202026-11-15%20225140.png) |
+| PRD and Stories blocked: "PRD NOT GENERATED" and "STORIES NOT GENERATED"; finished in 20.7 s | ![T9 gated](../screenshots/T9/Screenshot%202026-11-15%20225155.png) |
+
+**T4: acceptance criteria, after the Extractor v2 fix** (round 2)
+
+| | |
+|---|---|
+| Extraction: AC-1 and AC-2 copied word for word | ![T4 extraction](../screenshots/T4%20AFTER%20FIX/Screenshot%202026-11-15%20225338.png) |
+| Gap Analyzer: asks what "CSV must preserve formulas" means, instead of assuming | ![T4 gaps](../screenshots/T4%20AFTER%20FIX/Screenshot%202026-11-15%20225357.png) |
+| PRD Generator: User Goal "Export reports as PDF and CSV." | ![T4 PRD](../screenshots/T4%20AFTER%20FIX/Screenshot%202026-11-15%20225415.png) |
+| Story Breakdown: "PDF must include company logo." carried onto US-001 verbatim. The persona still reads "As a Users" here; Story Breakdown v2, applied later, fixed this (see the T8 re-run) | ![T4 stories](../screenshots/T4%20AFTER%20FIX/Screenshot%202026-11-15%20225433.png) |

@@ -10,6 +10,16 @@ Langfuse gave me per-agent visibility: the full trace for T1 (each agent's input
 
 One run (T7) was invalid: the input never reached the agents (the Gap Analyzer reported "the source is empty"). The guardrails did the right thing with an empty input, but this was a test-harness problem, not a model one. The lesson is to check that the input arrived before judging the output.
 
+### What the realistic inputs and full traces added
+
+After the baseline was at 12 / 12, I ran the final flow on the four realistic sample files (two meeting transcripts, the product brief, the stakeholder notes) and exported every Langfuse observation from those runs. Three things came out that the one-line tests could not show:
+
+- **The fix held, and then overshot.** Grounding was perfect on long, messy input (0 invented requirements, 13 / 13 traps avoided), but the new "must keep" rules were now sometimes applied too eagerly: a false tension between team leads and executives (S3), a vague "number I can show the board" turned into a Must-Have story (S4), and engineering tasks written as user stories. The pendulum swung from omission toward noise. Noise is much less dangerous than invention, because the PM can see and delete it, but it still costs review time.
+- **Traces show what the Playground hides.** In S3 the Extractor's first model call failed with an HTTP 400 (a reasoning-effort setting the model rejects) and was retried automatically; the Playground showed a normal run. The traces also showed that 26% of output tokens are hidden reasoning and only 9% of input is read from cache, which turned cost optimization from guesswork into a ranked list.
+- **Cost is now measured, not estimated:** $0.029–0.068 per run, ≈ $0.045 on average, about $4 per PM per month. Story Breakdown is the most expensive agent (31%), not the Extractor, because it reads both the PRD and the extraction.
+
+The lesson: a test set made only of short, targeted inputs will pass a prompt that still struggles on real documents. The regression set needs both.
+
 ## 2. Evaluation loop: what I changed and why
 
 *Failure:* T4. The Extractor listed "PDF must include company logo" and "CSV must preserve formulas" as functional requirements, reworded them ("…include **the** company logo"), and left ACCEPTANCE CRITERIA empty. The PRD said "No acceptance criteria stated" and the stories had no criteria.
@@ -18,7 +28,7 @@ One run (T7) was invalid: the input never reached the agents (the Gap Analyzer r
 
 *Fix (Extractor v2):* three "must keep" rules. (11) A condition on a stated feature is a verbatim acceptance criterion linked to that feature. (12) Never drop a stated need: record it and flag the vague details. (13) Competing stakeholder preferences are recorded as tensions. Also a sharper SUFFICIENT definition. (A Story Breakdown v2 for persona grammar followed later.)
 
-*Result:* T4 now lists `AC-1: "PDF must include company logo."` and `AC-2: "CSV must preserve formulas."` word for word, and both stories carry them. The same change fixed T8 (End User story), T10 (SSO extracted as a requirement) and T6 (three stakeholder tensions flagged), while T2, T5 and T9 are still refused. **Baseline went from 7/12 to 12/12 with one prompt iteration on one agent, and invented requirements stayed at zero.** One cosmetic issue ("As a Admins") turned out to be a deployment slip: the Story Breakdown fix had been written but not pasted into the flow. Once applied, T8's stories read "As an Admin / End User / Auditor". Lesson: version the prompts *in the flow export*, not just in the prompt files. Every round-2 improvement came from the Extractor change alone. Full before/after: `test-results/before_after.md`.
+*Result:* T4 now lists `AC-1: "PDF must include company logo."` and `AC-2: "CSV must preserve formulas."` word for word, and both stories carry them. The same change fixed T8 (End User story), T10 (SSO extracted as a requirement) and T6 (three stakeholder tensions flagged), while T2, T5 and T9 are still refused. **Baseline went from 7/12 to 12/12 with one prompt iteration on one agent, and invented requirements stayed at zero.** One cosmetic issue ("As a Admins") turned out to be a deployment slip: the Story Breakdown fix had been written but not pasted into the flow. Once applied, T8's stories read "As an Admin / End User / Auditor". Lesson: version the prompts *in the flow export*, not just in the files under `agents/`. Every round-2 improvement came from the Extractor change alone. Full before/after: `test-results/before_after.md`.
 
 The broader lesson: guardrails have two sides. A prompt that only says "don't invent" trades hallucination for omission. Every extraction prompt needs both an **"only what's stated"** rule and an **"everything that's stated"** rule, and the test set must contain cases that catch each.
 
@@ -30,6 +40,9 @@ The broader lesson: guardrails have two sides. A prompt that only says "don't in
 4. **Fine-tune the Extractor** on 50–100 labeled examples of stated vs assumed requirements, especially messy multi-speaker transcripts.
 5. **Version comparison.** Diff two transcript versions to show new, modified and dropped requirements between meetings.
 6. **Cheaper model where safe.** Move the Gap Analyzer to a smaller model once it passes the same baseline.
+7. **Prompt v3 for over-application.** Flag tensions only for incompatible asks, route vague asks to Open Questions, write technical work as "Technical enabler" stories, and capture document metadata and participant roles. Re-run T1–T12 and S1–S4 to confirm nothing regresses.
+8. **Shorter gap list.** Cap the Gap Analyzer at the top 8 gaps by impact (it raised 15–28 on realistic input).
+9. **Cheaper, more reliable model settings.** Reasoning effort "none" (no agent uses tools), and keep the agent instructions as a stable prompt prefix so cached-input pricing applies.
 
 ## 4. Risks of AI-generated PRDs
 

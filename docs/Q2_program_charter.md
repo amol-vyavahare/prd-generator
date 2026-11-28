@@ -5,7 +5,7 @@
 | **Program** | PRD Genie — AI-powered product documentation assistant |
 | **Sponsor** | Head of Product & Innovation, NeuronForge Technologies |
 | **Program owner** | AI PM/TPM, Product & Innovation team |
-| **Status** | Prototype complete (LangFlow, 4 agents); baseline evaluation complete, 12 / 12 tests passing |
+| **Status** | Prototype complete (LangFlow, 4 agents); baseline evaluation complete, 12 / 12 tests passing; 4 / 4 realistic sample inputs passing; cost measured in Langfuse (≈ $0.045 per run) |
 
 ## 1. Vision
 
@@ -47,11 +47,23 @@ Every NeuronForge meeting that discusses a product becomes a consistent, traceab
 | PM time saved | PM-reported minutes per PRD, before vs after | ≥ 50% reduction |
 | Adoption | % of pilot PMs using PRD Genie for new PRDs after 4 weeks | ≥ 70% |
 
+**Prototype results against these targets** (capstone evaluation, not yet a pilot):
+
+| Metric | Prototype result | Status |
+|---|---|---|
+| Extraction completeness | 32 / 34 checks met on the four realistic inputs; the two misses were participant roles (S1) and the brief's named author (S3) | Close to target; to be measured on a labeled set in Phase 1 |
+| Hallucination rate | 0 invented requirements on T1–T12 and S1–S4; 13 / 13 hallucination traps avoided | On target |
+| Format compliance | 10 / 10 template sections in every generated PRD | On target |
+| Correct refusal | T2, T5 and T9 blocked in both prompt versions | On target |
+| PM time saved | Pipeline runs in 42–120 s; PM review time not yet measured | Pilot metric |
+| Adoption | Not measured | Pilot metric |
+| Cost per run (added) | $0.029–0.068 on realistic input, ≈ $4 per PM per month | Well within budget |
+
 ## 5. Timeline
 
 | Phase | Duration | Exit criteria |
 |---|---|---|
-| 0. Prototype (capstone) | 3 days | 4-agent pipeline running; T1–T12 executed and documented; Langfuse traces |
+| 0. Prototype (capstone) | 3 days | 4-agent pipeline running; T1–T12 executed and documented; Langfuse traces. **Done:** 12 / 12 baseline, 4 / 4 realistic inputs, full traces exported |
 | 1. Hardening | 2 weeks | Fixes from trace analysis; all baseline tests pass; a 20-transcript labeled eval set built from real NeuronForge meetings |
 | 2. Pilot | 4 weeks | 5–8 PMs/TPMs use it on live work with mandatory human review; weekly metric review |
 | 3. Team rollout | 4 weeks | Targets in §4 met in pilot; review UI / HITL approval step; Jira export |
@@ -78,6 +90,9 @@ Every NeuronForge meeting that discusses a product becomes a consistent, traceab
 | Confidential transcript data leaves the company | Low–Medium | High | Enterprise API terms (no training on data), secrets in env vars, Langfuse access restricted; PII redaction in Phase 1 |
 | PMs over-trust the draft and stop reviewing | Medium | High | AI-draft label + version 0.1 on every PRD; "suggested" labels on inferred priorities; review step in rollout |
 | Model or prompt changes break quality | Medium | Medium | Re-run the baseline test script on every prompt/model change (regression gate) |
+| Guardrails over-correct: noisy flags, vague asks turned into stories (seen in S3, S4) | Medium | Medium | Narrow the tension rule to incompatible asks; route vague asks to Open Questions; keep realistic inputs in the regression set, not only one-line tests |
+| Gap list too long to act on (15–28 gaps on long inputs) | High | Low | Cap at the top 8 gaps by impact; keep the top-3 list first |
+| Model API configuration errors (HTTP 400 on reasoning-effort setting, seen in S3) | Low | Low | Reasoning effort "none"; alert on Langfuse error-level observations, not just on output quality |
 | Low adoption (PMs prefer their own format) | Medium | Medium | Pilot with champions; measure time saved; keep the output editable Markdown |
 
 ## 8. Rollout plan

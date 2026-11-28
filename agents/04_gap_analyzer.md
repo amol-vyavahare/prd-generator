@@ -79,3 +79,14 @@ Analyze the requirements below for gaps and produce clarification questions foll
 | T6 | Three tensions (microservices / SPA / March) with neutral questions |
 | T9 | READINESS: Not enough information + fundamental questions |
 | T10 | Dependency risk: Team Alpha auth service, ETA unknown |
+
+## Observed in testing
+
+- **Ask, never answer, held in every run.** No gap carried a suggested answer or default, including the 16 questions for the vague T2 input.
+- **Useful where the PRD is blocked:** for T2, T5 and T9 it is the only substantive output, turning a refusal into a question list for the PM.
+- **Routing to people works:** in S4, questions go to Tom (board-meeting dates) and Raj (query-layer ownership), and real tensions are raised as decision questions (G1: March release vs backend estimate).
+- **It caught an Extractor miss:** in round-1 T8, it reported that the end-user need had been left out of the functional requirements, which suggests a cross-check between the two agents.
+- **Too verbose on long input:** 14–18 gaps on detailed baseline inputs, 15–21 on S1–S3 and 28 on S4, several generic (budget, security, scale). The top-3 list keeps it usable.
+- **Langfuse:** mean 3,702 tokens in / 1,305 out, $0.0111 and 29.6 s per call (25% of run cost). It runs in parallel with the PRD Generator; in S2–S4 it finished inside the sequential path's time, and in S1 about 1 s after it.
+
+**Planned changes:** cap the table at the top 8 gaps by impact; drop generic gaps with no source quote; candidate for a cheaper model (GPT-6 Luna), once it passes the same baseline.

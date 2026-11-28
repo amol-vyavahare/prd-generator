@@ -19,3 +19,18 @@ They follow the PM's actual path from **meeting → requirements → PRD → bac
 ## Biggest overall risk
 
 **A PRD that looks complete but contains requirements nobody stated.** A fluent, well-formatted AI document carries false authority, and engineering may build to it. The whole design therefore puts groundedness ahead of completeness. When the input is thin, PRD Genie is designed to refuse ("PRD NOT GENERATED") and ask questions rather than fill the template.
+
+## What testing confirmed
+
+Each pain point was checked against the built pipeline, on the 12 baseline tests and on the four realistic sample inputs (S1–S4).
+
+| # | Pain point | Evidence from testing |
+|---|---|---|
+| 1 | Scope gathering is slow and lossy | A full extraction, PRD, story set and gap list in 42–45 s for a three-speaker meeting transcript (S1, S2), and about 2 minutes for four stakeholder interviews (S4). Every number came through exactly, including "10,000", "< 200ms at p95" and "v52" (T7) |
+| 2 | Stated vs assumed requirements get blurred | 0 invented requirements in every valid run; 13 / 13 input-specific hallucination traps avoided. A *suggested* load-time target in the brief stayed an open question (S3) |
+| 3 | Inconsistent PRD formats | All 10 template sections in every generated PRD; vague and empty inputs blocked instead of padded (T2, T5, T9) |
+| 4 | Manual epic / story writing | Stories traced to FR/NFR IDs with verbatim acceptance criteria (T4) and one story set per persona (T8). Open issue: technical work is still written as user stories (S3, S4) |
+| 5 | Follow-up questions are an afterthought | Every run ends with a gap table that names who to ask, and a top-3 list. Open issue: 15–28 gaps on long inputs is more than a PM will read |
+
+The risk this design targeted, invented requirements, did not appear. The failures that did appear were the opposite: under-extraction in the first round (fixed), then over-cautious flagging on realistic input. Both are covered in [Q3](Q3_architecture_writeup.md) and [Q4](Q4_reflection.md).
+
